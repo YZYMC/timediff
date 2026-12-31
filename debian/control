@@ -1,0 +1,41 @@
+Source: timediff
+Section: libs
+Priority: optional
+Maintainer: ZiYuan Yang <yzymc@yzynetwork.org>
+Build-Depends: debhelper-compat (= 13),
+               cmake
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/YZYMC/timediff
+
+Package: libtimediff1
+Architecture: any
+Section: libs
+Multi-Arch: same
+Depends: ${shlibs:Depends},
+         ${misc:Depends}
+Description: library for calculating time differences
+ A small C++ library for calculating the difference between UTC
+ timestamps, including years, months, days, hours, minutes and seconds.
+ .
+ This package contains the shared library.
+
+Package: libtimediff-dev
+Architecture: any
+Section: libdevel
+Multi-Arch: same
+Depends: libtimediff1 (= ${binary:Version}),
+         ${misc:Depends}
+Description: development files for the timediff library
+ This package contains the header files and the CMake package
+ configuration needed to build software against the timediff library.
+
+Package: timediff-cli
+Architecture: any
+Section: utils
+Depends: ${shlibs:Depends},
+         ${misc:Depends}
+Description: command-line UTC time difference calculator
+ A small command-line tool built on the timediff library that computes
+ the difference between two UTC timestamps and prints it in a mixed
+ calendar format (years, months, days, hours, minutes, seconds).

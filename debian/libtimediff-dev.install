@@ -1,0 +1,3 @@
+usr/include/timediff
+usr/lib/*/libtimediff.so
+usr/lib/*/cmake/timediff

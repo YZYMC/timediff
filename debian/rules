@@ -1,0 +1,9 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+# The upstream build defaults to a static library; Debian ships a shared
+# library so that libtimediff1 and libtimediff-dev follow Policy.
+override_dh_auto_configure:
+	dh_auto_configure -- -DBUILD_SHARED_LIBS=ON

@@ -11,6 +11,12 @@ add_library(timediff
     src/timediff.cpp
 )
 
+# Used when building the library as shared (Debian packaging does this).
+set_target_properties(timediff PROPERTIES
+    VERSION ${PROJECT_VERSION}
+    SOVERSION ${PROJECT_VERSION_MAJOR}
+)
+
 target_include_directories(timediff
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
