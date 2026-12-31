@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(timediff VERSION 1.0.0 LANGUAGES CXX)
+project(timediff VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,10 @@ add_executable(timediff-cli
 
 target_link_libraries(timediff-cli
     timediff
+)
+
+target_compile_definitions(timediff-cli PRIVATE
+    TIMEDIFF_VERSION="${PROJECT_VERSION}"
 )
 
 # ---------- install library ----------

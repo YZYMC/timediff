@@ -1,3 +1,12 @@
+timediff (1.1.0) unstable; urgency=medium
+
+  * Add RFC 3339 timestamp parsing with timezone offset support.
+  * Add format_rfc3339 helper.
+  * Add complete CLI help and version output.
+  * Improve command-line error handling.
+
+ -- ZiYuan Yang <yzymc@yzynetwork.org>  Thu, 31 Dec 2026 22:30:00 +0800
+
 timediff (1.0.0) unstable; urgency=medium
 
   * Initial Debian packaging.

@@ -34,6 +34,13 @@ struct MixedDuration {
 /* 解析 YYYYMMDDhhmmss (UTC) */
 DateTime parse_utc_string(const std::string&);
 
+/* 解析 RFC 3339 时间戳（支持 Z 和 ±HH:MM 时区偏移），返回 UTC 时间。
+   分数秒会被接受但被忽略。 */
+DateTime parse_rfc3339(const std::string&);
+
+/* 格式化为 RFC 3339 UTC 字符串（YYYY-MM-DDTHH:MM:SSZ） */
+std::string format_rfc3339(const DateTime&);
+
 /* 当前 UTC */
 DateTime now_utc();
 

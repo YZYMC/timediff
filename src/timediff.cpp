@@ -9,7 +9,10 @@ You should have received a copy of the GNU Lesser General Public License along w
 */
 #include <timediff/timediff.hpp>
 
+#include <cerrno>
 #include <ctime>
+#include <iomanip>
+#include <sstream>
 #include <stdexcept>
 #include <cstdlib>
 
@@ -42,6 +45,42 @@ static DateTime from_time_t(time_t t) {
     };
 }
 
+namespace {
+
+bool is_leap_year(int year) {
+    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
+
+int days_in_month(int year, int month) {
+    static constexpr int days[] = {
+        31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
+    };
+    if (month == 2 && is_leap_year(year))
+        return 29;
+    return days[month - 1];
+}
+
+[[noreturn]] void invalid_rfc3339(const char* reason) {
+    throw std::invalid_argument(
+        std::string("Invalid RFC 3339 timestamp: ") + reason);
+}
+
+int parse_digits(const std::string& s, std::size_t pos, std::size_t count) {
+    if (pos + count > s.size())
+        invalid_rfc3339("expected a numeric field");
+
+    int value = 0;
+    for (std::size_t i = 0; i < count; ++i) {
+        const char c = s[pos + i];
+        if (c < '0' || c > '9')
+            invalid_rfc3339("expected a numeric field");
+        value = value * 10 + (c - '0');
+    }
+    return value;
+}
+
+} // namespace
+
 /* ---------- API 实现 ---------- */
 
 DateTime parse_utc_string(const std::string& s) {
@@ -56,6 +95,110 @@ DateTime parse_utc_string(const std::string& s) {
         std::stoi(s.substr(10, 2)),
         std::stoi(s.substr(12, 2))
     };
+}
+
+DateTime parse_rfc3339(const std::string& s) {
+    if (s.size() < 20)
+        invalid_rfc3339("expected YYYY-MM-DDTHH:MM:SS followed by Z or ±HH:MM");
+    if (s[4] != '-' || s[7] != '-')
+        invalid_rfc3339("expected YYYY-MM-DD");
+    if (s[10] != 'T' && s[10] != 't' && s[10] != ' ')
+        invalid_rfc3339("expected 'T' between date and time");
+    if (s[13] != ':' || s[16] != ':')
+        invalid_rfc3339("expected HH:MM:SS");
+
+    const int year = parse_digits(s, 0, 4);
+    const int month = parse_digits(s, 5, 2);
+    const int day = parse_digits(s, 8, 2);
+    const int hour = parse_digits(s, 11, 2);
+    const int minute = parse_digits(s, 14, 2);
+    const int second = parse_digits(s, 17, 2);
+
+    if (month < 1 || month > 12)
+        invalid_rfc3339("month out of range");
+    if (day < 1 || day > days_in_month(year, month))
+        invalid_rfc3339("day out of range");
+    if (hour > 23)
+        invalid_rfc3339("hour out of range");
+    if (minute > 59)
+        invalid_rfc3339("minute out of range");
+    if (second > 59)
+        invalid_rfc3339("second out of range");
+
+    std::size_t pos = 19;
+    if (pos < s.size() && s[pos] == '.') {
+        ++pos;
+        const std::size_t digits_begin = pos;
+        while (pos < s.size() && s[pos] >= '0' && s[pos] <= '9')
+            ++pos;
+        if (pos == digits_begin)
+            invalid_rfc3339("expected digits after the decimal point");
+    }
+
+    int offset_seconds = 0;
+    if (pos >= s.size())
+        invalid_rfc3339("missing timezone (Z or ±HH:MM)");
+    if (s[pos] == 'Z' || s[pos] == 'z') {
+        ++pos;
+    } else if (s[pos] == '+' || s[pos] == '-') {
+        if (pos + 6 > s.size() || s[pos + 3] != ':')
+            invalid_rfc3339("expected ±HH:MM timezone offset");
+        const int offset_hour = parse_digits(s, pos + 1, 2);
+        const int offset_minute = parse_digits(s, pos + 4, 2);
+        if (offset_hour > 23)
+            invalid_rfc3339("timezone hour out of range");
+        if (offset_minute > 59)
+            invalid_rfc3339("timezone minute out of range");
+        offset_seconds = (offset_hour * 60 + offset_minute) * 60;
+        if (s[pos] == '-')
+            offset_seconds = -offset_seconds;
+        pos += 6;
+    } else {
+        invalid_rfc3339("missing timezone (Z or ±HH:MM)");
+    }
+    if (pos != s.size())
+        invalid_rfc3339("unexpected trailing characters");
+
+    std::tm t{};
+    t.tm_year = year - 1900;
+    t.tm_mon = month - 1;
+    t.tm_mday = day;
+    t.tm_hour = hour;
+    t.tm_min = minute;
+    t.tm_sec = second;
+    t.tm_isdst = 0;
+
+    errno = 0;
+    const time_t local = timegm(&t);
+    if (local == static_cast<time_t>(-1) && errno != 0)
+        invalid_rfc3339("value out of range");
+
+    return from_time_t(local - offset_seconds);
+}
+
+std::string format_rfc3339(const DateTime& d) {
+    if (d.year < 0 || d.year > 9999)
+        invalid_rfc3339("year out of range");
+    if (d.month < 1 || d.month > 12)
+        invalid_rfc3339("month out of range");
+    if (d.day < 1 || d.day > days_in_month(d.year, d.month))
+        invalid_rfc3339("day out of range");
+    if (d.hour < 0 || d.hour > 23)
+        invalid_rfc3339("hour out of range");
+    if (d.minute < 0 || d.minute > 59)
+        invalid_rfc3339("minute out of range");
+    if (d.second < 0 || d.second > 59)
+        invalid_rfc3339("second out of range");
+
+    std::ostringstream oss;
+    oss << std::setfill('0')
+        << std::setw(4) << d.year << '-'
+        << std::setw(2) << d.month << '-'
+        << std::setw(2) << d.day << 'T'
+        << std::setw(2) << d.hour << ':'
+        << std::setw(2) << d.minute << ':'
+        << std::setw(2) << d.second << 'Z';
+    return oss.str();
 }
 
 DateTime now_utc() {

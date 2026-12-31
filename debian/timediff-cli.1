@@ -1,30 +1,38 @@
-.TH TIMEDIFF-CLI 1 "2026-12-31" "timediff 1.0.0" "User Commands"
+.TH TIMEDIFF-CLI 1 "2026-12-31" "timediff 1.1.0" "User Commands"
 .SH NAME
-timediff-cli \- compute the difference between UTC timestamps
+timediff-cli \- compute the difference between RFC 3339 timestamps
 .SH SYNOPSIS
 .B timediff-cli
-[\fB\-r\fR] [\fB\-a\fR|\fB\-\-all\fR] [\fB\-u\fR \fIunit\fR] \fItime1\fR [\fItime2\fR]
+[\fB\-r\fR|\fB\-\-reverse\fR] [\fB\-a\fR|\fB\-\-all\fR]
+[\fB\-u\fR \fIunit\fR|\fB\-\-unit\fR=\fIunit\fR]
+\fItime1\fR [\fItime2\fR]
 .SH DESCRIPTION
 .B timediff-cli
-computes the difference between two UTC timestamps. Each timestamp is a
-14-digit string in the form
-.IR YYYYMMDDhhmmss .
-If
+computes the difference between two RFC 3339 timestamps. Both timestamps
+are converted to UTC before the calculation. If
 .I time2
 is omitted, the current UTC time is used.
 .PP
+Each timestamp has the form
+.B YYYY-MM-DDTHH:MM:SS
+followed by
+.B Z
+or a numeric timezone offset such as
+.BR +08:00 .
+Fractional seconds are accepted and ignored.
+.PP
 By default the difference is printed in a mixed calendar format, with years,
-months, days, hours, minutes and seconds.
+months, days, hours, minutes and seconds. Zero-valued units are omitted.
 .SH OPTIONS
 .TP
-.B \-r
+.B \-r, \-\-reverse
 Reverse the direction of the difference.
 .TP
 .B \-a, \-\-all
 Print the difference in seconds, minutes, hours, days and weeks, followed by
 the mixed calendar format.
 .TP
-.B \-u, \-\-unit \fIunit\fR
+.B \-u, \-\-unit \fIunit\fR, \-\-unit=\fIunit\fR
 Print only the difference in the given unit. Supported units are
 .BR seconds ,
 .BR minutes ,
@@ -32,13 +40,31 @@ Print only the difference in the given unit. Supported units are
 .BR days ,
 and
 .BR weeks .
+.TP
+.B \-h, \-\-help
+Show a help message and exit.
+.TP
+.B \-V, \-\-version
+Show version information and exit.
 .SH EXAMPLES
 .TP
-.B timediff-cli 20250101000000 20260101000000
+.B timediff-cli 2025-01-01T00:00:00Z 2026-01-01T00:00:00Z
 Print the difference between 2025-01-01 00:00:00 UTC and
 2026-01-01 00:00:00 UTC.
 .TP
-.B timediff-cli \-u days 20250101000000 20260101000000
-Print the difference between the two timestamps in days only.
+.B timediff-cli \-u days 2025-01-01T00:00:00+08:00 2025-01-01T00:00:00Z
+Print the difference between the two timestamps in days only. The first
+timestamp is converted from UTC+08:00 before the calculation.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+The difference could not be calculated, for example because a timestamp is
+invalid.
+.TP
+.B 2
+The command line was invalid.
 .SH SEE ALSO
 .BR timediff-qt (1)
